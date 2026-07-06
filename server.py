@@ -97,6 +97,57 @@ def append_stabilizer(
     return index + 1
 
 
+def assign_coupling_layers(edges: list[Edge], layers: int = 4) -> None:
+    coupling_indices = [index for index, edge in enumerate(edges) if edge.kind in {"stabilizer", "merge"}]
+    used: dict[str, set[int]] = {}
+    assigned: dict[int, int] = {}
+
+    def available(edge_index: int) -> set[int]:
+        edge = edges[coupling_indices[edge_index]]
+        source_used = used.get(edge.source, set())
+        target_used = used.get(edge.target, set())
+        return set(range(layers)) - source_used - target_used
+
+    def choose_edge() -> int | None:
+        best_index = None
+        best_key = None
+        for edge_index, source_index in enumerate(coupling_indices):
+            edge = edges[source_index]
+            if edge_index in assigned:
+                continue
+            choices = available(edge_index)
+            degree = len(used.get(edge.source, set())) + len(used.get(edge.target, set()))
+            key = (len(choices), -degree, edge.source, edge.target)
+            if best_key is None or key < best_key:
+                best_key = key
+                best_index = edge_index
+        return best_index
+
+    def search() -> bool:
+        edge_index = choose_edge()
+        if edge_index is None:
+            return True
+        choices = sorted(available(edge_index))
+        edge = edges[coupling_indices[edge_index]]
+        for layer in choices:
+            assigned[edge_index] = layer
+            used.setdefault(edge.source, set()).add(layer)
+            used.setdefault(edge.target, set()).add(layer)
+            if search():
+                return True
+            used[edge.source].remove(layer)
+            used[edge.target].remove(layer)
+            del assigned[edge_index]
+        return False
+
+    if not search():
+        raise ValueError("Could not schedule stabilizer couplings without layer conflicts")
+    for edge_index, layer in assigned.items():
+        source_index = coupling_indices[edge_index]
+        edge = edges[source_index]
+        edges[source_index] = Edge(edge.source, edge.target, edge.kind, layer)
+
+
 def add_rotated_patch(
     qubits: list[Qubit],
     edges: list[Edge],
@@ -236,6 +287,7 @@ def build_memory_layout(distance: int) -> tuple[list[Qubit], list[Edge], list[St
     for y in range(2):
         edges.append(Edge(data_id(0, y), data_id(0, y + 1), "logical-z", None))
 
+    assign_coupling_layers(edges)
     return qubits, edges, stabilizers, [{"label": "Distance-3 rotated logical memory", "x": 0.0, "y": -2.0}]
 
 
@@ -344,6 +396,7 @@ def build_surgery_layout(distance: int) -> tuple[list[Qubit], list[Edge], list[S
         edges.append(Edge(col_to_id[(0, row)], col_to_id[(0, row + 1)], "logical-z", None))
         edges.append(Edge(col_to_id[(4, row)], col_to_id[(4, row + 1)], "logical-z", None))
 
+    assign_coupling_layers(edges)
     return qubits, edges, stabilizers, [
         {"id": "l1", "label": "L1", "detail": "distance-3 logical patch", "x0": -0.9, "x1": 4.9, "y0": -1.0, "y1": 5.0, "color": "blue"},
         {"id": "bridge", "label": "Bridge", "detail": "3 ancilla data qubits", "x0": 5.15, "x1": 6.85, "y0": -1.0, "y1": 5.0, "color": "yellow"},
@@ -497,6 +550,7 @@ def build_schedule(rounds: int, experiment: str) -> list[dict[str, Any]]:
 
 def build_circuit_text(
     qubits: list[Qubit],
+    edges: list[Edge],
     stabilizers: list[Stabilizer],
     rounds: int,
     measurement_error: float,
@@ -505,6 +559,8 @@ def build_circuit_text(
     lines: list[str] = []
     data = [q for q in qubits if q.kind == "data"]
     ancillas = [q for q in qubits if q.kind == "ancilla"]
+    qubit_by_id = {q.id: q for q in qubits}
+    stabilizer_by_ancilla = {s.ancilla: s for s in stabilizers}
     x_ancillas = [q for q in ancillas if q.role.startswith("X")]
     if experiment in {"bell-split", "mxx-merge"}:
         lines.append("# rotated-surface-code lattice-surgery merge example")
@@ -525,11 +581,12 @@ def build_circuit_text(
 
         for layer in range(4):
             cnot_terms: list[str] = []
-            for stab in stabilizers:
-                if layer >= len(stab.data):
+            for edge in edges:
+                if edge.kind not in {"stabilizer", "merge"} or edge.layer != layer:
                     continue
-                ancilla = next(q for q in ancillas if q.id == stab.ancilla)
-                data_qubit = next(q for q in data if q.id == stab.data[layer])
+                stab = stabilizer_by_ancilla[edge.source]
+                ancilla = qubit_by_id[edge.source]
+                data_qubit = qubit_by_id[edge.target]
                 if stab.kind == "X":
                     cnot_terms.extend([str(ancilla.index), str(data_qubit.index)])
                 else:
@@ -583,7 +640,7 @@ def simulation_payload(query: dict[str, list[str]]) -> dict[str, Any]:
     if experiment not in {"memory", "bell-split", "mxx-merge"}:
         experiment = "memory"
     qubits, edges, stabilizers, regions = build_layout(distance, experiment)
-    circuit_text = build_circuit_text(qubits, stabilizers, rounds, measurement_error, experiment)
+    circuit_text = build_circuit_text(qubits, edges, stabilizers, rounds, measurement_error, experiment)
     schedule = build_schedule(rounds, experiment)
     data_count = len([q for q in qubits if q.kind == "data"])
     samples = run_samples(circuit_text, shots, len(stabilizers) * rounds + data_count)
