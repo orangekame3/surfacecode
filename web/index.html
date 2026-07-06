@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Surface Code Topology Workbench</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Stim-backed surface-code simulator</p>
+          <h1>Square lattice NNN topology workbench</h1>
+        </div>
+        <div class="status">
+          <span id="stimStatus" class="status-dot"></span>
+          <span id="stimLabel">checking backend</span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <aside class="panel controls">
+          <label>
+            Code distance
+            <input id="distance" type="range" min="3" max="9" step="2" value="5" />
+            <output id="distanceOut">5</output>
+          </label>
+          <label>
+            Syndrome rounds
+            <input id="rounds" type="range" min="1" max="9" value="3" />
+            <output id="roundsOut">3</output>
+          </label>
+          <label>
+            Measurement error
+            <input id="measurementError" type="range" min="0" max="0.2" step="0.005" value="0.01" />
+            <output id="measurementErrorOut">0.010</output>
+          </label>
+          <label>
+            Shots
+            <input id="shots" type="number" min="1" max="100" value="8" />
+          </label>
+          <div class="toggles">
+            <label><input id="showNnn" type="checkbox" checked /> NNN couplers</label>
+            <label><input id="showLayers" type="checkbox" checked /> active layer</label>
+          </div>
+        </aside>
+
+        <section class="canvas-panel">
+          <div class="canvas-head">
+            <div>
+              <h2>Topology and stabilizer cycle</h2>
+              <p id="stepLabel">Loading...</p>
+            </div>
+            <div class="playback">
+              <button id="prevStep" class="icon-button" aria-label="Previous step">‹</button>
+              <button id="playPause" class="play-button" aria-label="Play or pause">
+                <span id="playIcon">▶</span>
+                <span id="playText">Play</span>
+              </button>
+              <button id="nextStep" class="icon-button" aria-label="Next step">›</button>
+              <label class="speed-control">
+                Speed
+                <select id="speed">
+                  <option value="1600">0.75x</option>
+                  <option value="1100" selected>1x</option>
+                  <option value="700">1.5x</option>
+                  <option value="420">2x</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="timeline">
+            <input id="stepScrubber" type="range" min="0" max="0" value="0" />
+            <output id="stepOut">Step 1 / 1</output>
+          </div>
+          <canvas id="lattice" width="1200" height="760"></canvas>
+        </section>
+
+        <aside class="panel metrics">
+          <h2>Patch summary</h2>
+          <dl>
+            <div><dt>Data</dt><dd id="dataQubits">-</dd></div>
+            <div><dt>Ancilla</dt><dd id="ancillaQubits">-</dd></div>
+            <div><dt>Topology edges</dt><dd id="topologyEdges">-</dd></div>
+            <div><dt>Moments</dt><dd id="circuitMoments">-</dd></div>
+          </dl>
+          <h2>Syndrome samples</h2>
+          <div id="samples" class="samples"></div>
+        </aside>
+      </section>
+
+      <section class="bottom">
+        <div class="panel schedule">
+          <h2>Execution schedule</h2>
+          <ol id="schedule"></ol>
+        </div>
+        <div class="panel circuit-panel">
+          <div class="circuit-head">
+            <h2>Stim circuit</h2>
+            <button id="copyCircuit">Copy</button>
+          </div>
+          <pre id="circuit"></pre>
+        </div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
