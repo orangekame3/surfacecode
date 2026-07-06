@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Surface Code Topology Workbench</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20260706-protocol-modes" />
   </head>
   <body>
     <main class="app">
       <header class="topbar">
         <div>
           <p class="eyebrow">Stim-backed surface-code simulator</p>
-          <h1>Square lattice NNN topology workbench</h1>
+          <h1>Rotated surface-code topology workbench</h1>
         </div>
         <div class="status">
           <span id="stimStatus" class="status-dot"></span>
@@ -22,9 +22,17 @@
       <section class="workspace">
         <aside class="panel controls">
           <label>
+            Experiment
+            <select id="experiment">
+              <option value="memory">Rotated logical memory</option>
+              <option value="bell-split">Bell-state lattice split</option>
+              <option value="mxx-merge">MXX lattice merge</option>
+            </select>
+          </label>
+          <label id="distanceControl">
             Code distance
-            <input id="distance" type="range" min="3" max="9" step="2" value="5" />
-            <output id="distanceOut">5</output>
+            <span id="distanceFixed" class="fixed-distance visible">3 fixed</span>
+            <span id="distanceHint" class="control-hint">This workbench follows the paper-inspired distance-3 processor layout.</span>
           </label>
           <label>
             Syndrome rounds
@@ -42,6 +50,7 @@
           </label>
           <div class="toggles">
             <label><input id="showNnn" type="checkbox" checked /> NNN couplers</label>
+            <label><input id="showLogical" type="checkbox" /> logical paths</label>
             <label><input id="showLayers" type="checkbox" checked /> active layer</label>
           </div>
         </aside>
@@ -74,12 +83,22 @@
             <input id="stepScrubber" type="range" min="0" max="0" value="0" />
             <output id="stepOut">Step 1 / 1</output>
           </div>
+          <div class="operation">
+            <div>
+              <span id="operationVerb" class="operation-verb">Loading</span>
+              <strong id="operationTarget">-</strong>
+            </div>
+            <p id="operationDetail">Preparing simulation state.</p>
+            <code id="operationCircuit">-</code>
+          </div>
+          <div id="regionLegend" class="region-legend"></div>
           <canvas id="lattice" width="1200" height="760"></canvas>
         </section>
 
         <aside class="panel metrics">
           <h2>Patch summary</h2>
           <dl>
+            <div><dt>Logical patches</dt><dd id="logicalPatches">-</dd></div>
             <div><dt>Data</dt><dd id="dataQubits">-</dd></div>
             <div><dt>Ancilla</dt><dd id="ancillaQubits">-</dd></div>
             <div><dt>Topology edges</dt><dd id="topologyEdges">-</dd></div>
@@ -104,6 +123,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js"></script>
+    <script src="/app.js?v=20260706-protocol-modes"></script>
   </body>
 </html>
